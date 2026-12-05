@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP1 HTML - Projection</title>
+<!-- Polices (facultatif) : si le réseau est absent, Georgia et Segoe UI prennent le relais -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Roboto:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --bg: #fdfcfa; --card: #ffffff; --ink: #1f2430; --muted: #6a7080;
+    --line: #e8e4dc; --line2: #d3cdc0; --bar: #f4f1ea;
+    --acc: #7a1f2b; --acc-soft: #f6e9eb; --acc-ink: #ffffff;
+    --note: #fbf5e1; --chip: #fbf0b8; --ok: #2f7d57;
+    --code-bg: #1c202b; --code-ink: #e9e7e1;
+    --serif: "Bitter", Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: "Roboto", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171f; --card: #1b1f2a; --ink: #ecebe7; --muted: #9ba2b3;
+    --line: #2b3040; --line2: #3b4155; --bar: #232838;
+    --acc: #e58b95; --acc-soft: #2e2328; --acc-ink: #14171f;
+    --note: #2a2920; --chip: #5a4f1c; --ok: #6fcf9f;
+    --code-bg: #0e1119; --code-ink: #e9e7e1;
+  }
+  * { box-sizing: border-box; }
+  /* Tout est en rem : la taille suit la hauteur de l'écran, donc tout tient sans défilement */
+  html { font-size: clamp(9px, 1.65vh, 19px); height: 100%; }
+  body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 1.2rem; line-height: 1.4;
+    display: flex; flex-direction: column;
+  }
+  .wrap { width: 100%; max-width: 110rem; margin: 0 auto; padding-left: 2.4rem; padding-right: 2.4rem; }
+
+  /* ---------- barre du haut ---------- */
+  .topbar { border-bottom: 1px solid var(--line); flex: none; }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 3.4rem; }
+  .brand { display: flex; align-items: baseline; gap: .8rem; }
+  .brand .course { font-family: var(--serif); font-weight: 700; font-size: 1.5rem; letter-spacing: -.01em; }
+  .brand .code { background: var(--chip); font-size: .8rem; font-weight: 700; padding: 1px .5rem; border-radius: 3px; letter-spacing: .04em; }
+  .topbar .meta { font-size: .95rem; color: var(--muted); letter-spacing: .02em; }
+
+  /* ---------- titre de la diapo ---------- */
+  .slidehead { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; padding-top: 1.1rem; padding-bottom: .2rem; }
+  .eyebrow { font-size: .85rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .slidehead h1 { font-family: var(--serif); font-weight: 700; font-size: 2.3rem; line-height: 1.1; letter-spacing: -.015em; margin: .25rem 0 0; }
+  .timer {
+    font-variant-numeric: tabular-nums; font-size: 1.7rem; font-weight: 500; cursor: pointer; user-select: none;
+    border: 1px solid var(--line2); border-radius: 999px; padding: .05rem 1.3rem; min-width: 8rem; text-align: center;
+    color: var(--muted); background: var(--card); transition: color .2s, border-color .2s;
+  }
+  .timer.run { color: var(--acc); border-color: var(--acc); }
+  .timer.over { color: #c0392b; border-color: #c0392b; background: rgba(192, 57, 43, .07); }
+
+  /* ---------- progression ---------- */
+  .progress { flex: none; display: flex; gap: .35rem; padding-top: .7rem; padding-bottom: .2rem; }
+  .seg { flex: 1; min-width: 0; background: none; border: 0; box-shadow: none; padding: 0; cursor: pointer; text-align: left; color: var(--muted); font: inherit; }
+  .seg .bar { display: block; height: .25rem; border-radius: 2px; background: var(--line); transition: background .3s; }
+  .seg .lbl { display: block; margin-top: .25rem; font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+  .seg:hover .bar { background: var(--line2); }
+  .seg.done .bar { background: var(--acc); opacity: .4; }
+  .seg.cur .bar { background: var(--acc); opacity: 1; }
+  .seg.cur .lbl { color: var(--acc); font-weight: 700; }
+
+  /* ---------- onglets + pastilles (Notions / Ex 1 … / Bilan) ---------- */
+  .tabs { flex: none; display: flex; flex-wrap: wrap; gap: .3rem; padding-top: .7rem; padding-bottom: .45rem; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; background: none; font-weight: 700; font-size: 1.05rem; color: var(--muted); padding: .3rem 1rem; border-radius: 999px; }
+  .tabs button:hover:not(:disabled) { background: var(--acc-soft); color: var(--acc); border: 0; }
+  .tabs button.cur, .tabs button.cur:hover:not(:disabled) { background: var(--acc); color: var(--acc-ink); }
+  .pills { flex: none; display: flex; flex-wrap: wrap; gap: .4rem; padding-top: .55rem; padding-bottom: .1rem; }
+  .pills:empty { display: none; }
+  .pills button { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--line2); border-radius: 999px; padding: .15rem .85rem .15rem .35rem; font-size: .92rem; font-weight: 700; background: var(--card); color: var(--ink); }
+  .pills .n { width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--bar); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
+  .pills button.cur, .pills button.cur:hover:not(:disabled) { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  .pills button.cur .n { background: var(--acc-ink); color: var(--acc); }
+
+  /* ---------- notions ---------- */
+  .col.sc { overflow: auto; padding-bottom: .5rem; }
+  .col.sc .win.fill { min-height: 13rem; }
+  .col.sc .win.fill + .win.fill { flex-grow: 1.6; }
+  .def { font-family: var(--serif); font-size: 1.5rem; line-height: 1.35; margin: .1rem 0 .7rem; letter-spacing: -.01em; }
+  .def b { color: var(--acc); }
+  .card p { margin: .5rem 0; }
+  .card h3 { margin: 1rem 0 .35rem; font-size: 1.1rem; font-family: var(--serif); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 1.02rem; margin: .3rem 0; }
+  .tbl th, .tbl td { border: 1px solid var(--line); padding: .3rem .65rem; text-align: left; vertical-align: top; }
+  .tbl th { background: var(--bar); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .tbl td:first-child { white-space: nowrap; }
+  .yes { color: var(--ok); font-weight: 700; } .no { color: #c0392b; font-weight: 700; }
+  .anat { font: 1.5rem/2.2 Consolas, "Cascadia Mono", monospace; background: var(--code-bg); color: var(--code-ink); padding: .8rem 1.1rem; border-radius: 8px; text-align: center; overflow-x: auto; white-space: nowrap; }
+  .anat span { padding-bottom: .15rem; border-bottom: 4px solid; }
+  .p1 { border-color: #f2a0aa; } .p2 { border-color: #e6c27a; } .p3 { border-color: #9fd3b0; } .p4 { border-color: #8fb4ff; } .p5 { border-color: #c39bff; }
+  .legend { list-style: none; margin: .7rem 0 0; padding: 0; font-size: 1.02rem; }
+  .legend li { margin: .3rem 0; padding-left: .8rem; border-left: 6px solid; }
+  .legend li.p1 { border-color: #f2a0aa; } .legend li.p2 { border-color: #e6c27a; } .legend li.p3 { border-color: #9fd3b0; } .legend li.p4 { border-color: #8fb4ff; } .legend li.p5 { border-color: #c39bff; }
+  .demos { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+  .demos .muted { font-size: .85rem; margin-left: auto; }
+  .demos button.dm { border-radius: 999px; font-weight: 700; padding: .25rem .95rem; }
+  .demos button.dm.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  .layer { border-left: 6px solid var(--acc); background: var(--bar); border-radius: 4px 8px 8px 4px; padding: .6rem 1rem; margin: .6rem 0; }
+  .layer b { font-family: var(--serif); font-size: 1.3rem; display: block; }
+  .two-eq { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .bad { border-left: 5px solid #c0392b; padding-left: .7rem; } .good { border-left: 5px solid var(--ok); padding-left: .7rem; }
+
+  /* ---------- contenu ---------- */
+  .scroll { flex: 1; min-height: 0; overflow: auto; }
+  main { height: 100%; max-width: 110rem; margin: 0 auto; padding: 1rem 2.4rem 1rem; display: grid; gap: 1.3rem; align-content: start; }
+  main.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: minmax(0, 1fr); gap: 2rem; align-content: stretch; }
+  @media (max-width: 900px) { main.two { grid-template-columns: 1fr; grid-template-rows: none; height: auto; } }
+  .col { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.5rem; }
+  .card h2, .hint h2 { margin: 0 0 .5rem; font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+  /* étapes */
+  ol.steps { list-style: none; counter-reset: s; margin: 0 -1.5rem; padding: 0; border-bottom: 1px solid var(--line); }
+  ol.steps li {
+    counter-increment: s; position: relative; padding: .6rem 1.5rem .6rem 4.4rem; cursor: pointer;
+    border-top: 1px solid var(--line); transition: background .2s, opacity .2s; font-size: 1.25rem; line-height: 1.35;
+  }
+  ol.steps li::before {
+    content: counter(s, decimal-leading-zero); position: absolute; left: 1.5rem; top: .6rem;
+    font-family: var(--serif); font-weight: 700; font-size: 1.25rem; color: var(--muted); min-width: 2rem;
+  }
+  ol.steps li:hover { background: var(--bar); }
+  ol.steps li.done { opacity: .5; text-decoration: line-through; }
+  ol.steps li.done::before { content: "✓"; color: var(--ok); text-decoration: none; }
+  ol.steps li.cur { background: var(--acc-soft); box-shadow: inset 4px 0 0 var(--acc); }
+  ol.steps li.cur::before { color: var(--acc); }
+  ol.steps li.future { opacity: .38; }
+  .keys { margin: .6rem 0 0; font-size: .85rem; color: var(--muted); }
+
+  /* note / indice */
+  .hint { background: var(--note); border: 1px solid var(--line); border-left: 4px solid var(--acc); border-radius: 4px 8px 8px 4px; padding: .8rem 1.3rem; font-size: 1.05rem; }
+  .hint h2 { color: var(--acc); }
+
+  /* fenêtres navigateur / éditeur : elles se partagent la hauteur disponible */
+  .win { border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; background: var(--card); box-shadow: 0 10px 28px rgba(20, 24, 40, .07); display: flex; flex-direction: column; }
+  .win.fill { flex: 1 1 0; min-height: 0; }
+  .win .bar { flex: none; display: flex; align-items: center; gap: .45rem; padding: .5rem .9rem; background: var(--bar); border-bottom: 1px solid var(--line); font-size: .85rem; }
+  .win .bar i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--line2); display: inline-block; }
+  .win .url { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 1px .9rem; margin-left: .5rem; color: var(--muted); font-family: Consolas, "Cascadia Mono", monospace; font-size: .8rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .win .tab { font-family: Consolas, "Cascadia Mono", monospace; font-size: .85rem; color: var(--ink); font-weight: 600; }
+  .chip { background: var(--acc); color: var(--acc-ink); font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: .15rem .7rem; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+  .win iframe { display: block; width: 100%; flex: 1 1 0; min-height: 0; height: auto; border: 0; background: #fff; }
+  .win pre {
+    margin: 0; flex: 1 1 0; min-height: 0; background: var(--code-bg); color: var(--code-ink); padding: .8rem 1.2rem; overflow: auto;
+    font: 1rem/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; tab-size: 2;
+  }
+  .ln { display: block; padding-left: .6rem; margin-left: -.6rem; }
+  .ln.new { background: rgba(255, 214, 120, .13); box-shadow: inset 3px 0 0 #e6c27a; }
+  .tg { color: #f2a0aa; } .at { color: #e6c27a; } .st { color: #9fd3b0; }
+  .placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; color: var(--muted); background: var(--card); }
+  .placeholder svg { display: block; margin: 0 auto .6rem; width: 2.8rem; height: 2.8rem; color: var(--muted); opacity: .6; }
+  .placeholder b { display: block; font-family: var(--serif); font-size: 1.5rem; color: var(--ink); margin-bottom: .3rem; }
+
+  /* diapo de bilan */
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.3rem; }
+  .grid3 .card > b { display: block; font-family: var(--serif); font-size: 1.4rem; margin-bottom: .4rem; letter-spacing: -.01em; }
+  .lead { font-family: var(--serif); font-size: 1.8rem; line-height: 1.3; max-width: 60rem; margin: .3rem 0 .3rem; letter-spacing: -.01em; }
+  ul.plain { margin: 0; padding-left: 1.2em; }
+  ul.plain li { margin: .3em 0; }
+  code { background: var(--bar); color: var(--acc); padding: 1px .4rem; border-radius: 4px; font-family: Consolas, "Cascadia Mono", monospace; font-size: .86em; }
+  kbd { background: var(--bar); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 0 .4rem; font: .8rem Consolas, monospace; color: var(--ink); }
+  .muted { color: var(--muted); }
+
+  /* ---------- pied de page ---------- */
+  footer { flex: none; display: flex; align-items: center; gap: .6rem; padding: .6rem max(2.4rem, calc((100% - 110rem) / 2 + 2.4rem)) .8rem; flex-wrap: wrap; border-top: 1px solid var(--line); background: var(--bg); }
+  footer .spacer { flex: 1; }
+  button {
+    font: inherit; font-size: .95rem; font-weight: 500; padding: .35rem .9rem; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line2); background: var(--card); color: var(--ink); transition: background .15s, border-color .15s;
+  }
+  button:hover:not(:disabled) { background: var(--acc-soft); border-color: var(--acc); }
+  button:disabled { opacity: .35; cursor: default; }
+  button.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  button.on kbd { background: transparent; color: inherit; border-color: currentColor; }
+  button kbd { margin-left: .35rem; }
+  .seg:hover:not(:disabled) { background: none; border: 0; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="brand"><span class="course">Technologies Web</span><span class="code">TP1</span></div>
+  <div class="meta">Institut Supérieur de Numérique · 2026–2027</div>
+</div></div>
+
+<header class="wrap slidehead">
+  <div><div class="eyebrow" id="badge"></div><h1 id="title"></h1></div>
+  <div class="timer" id="timer" title="Clic ou touche T : démarrer / pause. Touche R : remise à zéro."></div>
+</header>
+<nav class="wrap tabs" id="tabs" aria-label="Sections"></nav>
+<nav class="wrap pills" id="pills" aria-label="Sous-sections"></nav>
+
+<div class="scroll" id="scroll"><main id="main"></main></div>
+
+<footer>
+  <button id="prev">← Précédent</button>
+  <button id="next">Suivant →</button>
+  <span class="spacer"></span>
+  <button id="bHint">Indice <kbd>H</kbd></button>
+  <button id="bSol">Corrigé <kbd>S</kbd></button>
+  <button id="bTheme">Thème <kbd>D</kbd></button>
+  <button id="bFull">Plein écran <kbd>F</kbd></button>
+</footer>
+
+<script>
+/* ------------------------------------------------------------------
+   CONTENU : modifier ici pour adapter les consignes / corrigés.
+   showResult = true  -> le rendu attendu est visible dès le départ
+                         (le sujet PDF montre une capture pour cet exercice)
+   ------------------------------------------------------------------ */
+const mk3 = (bodyAttr, ps) => `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Exercice 3</title>
+</head>
+<body${bodyAttr}>
+${ps}
+</body>
+</html>`;
+const p3 = extra => '    <p style="color:blue' + extra + '">Premier paragraphe</p>';
+const F = '; font-family:Algerian', C = '; text-align:center', Y = '; background-color:yellow', Z = '; font-size:32px';
+const AUTRES = '\n    <p>Deuxième paragraphe</p>\n    <p>Troisième paragraphe</p>';
+const EX3 = [
+  { code: mk3('', p3('')) },
+  { code: mk3('', p3(F)) },
+  { code: mk3('', p3(F + C)) },
+  { code: mk3('', p3(F + C + Y)) },
+  { code: mk3('', p3(F + C + Y + Z)) },
+  { code: mk3('', p3(F + C + Y + Z) + AUTRES) },
+  { code: mk3(' style="text-align:center"', p3(F + C + Y + Z) + AUTRES) }
+];
+
+const NLC = String.fromCharCode(10);
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+const p4 = (t, a, q, s) => {
+  let w = 'SupNum';
+  if (s) w = '<s>' + w + '</s>';
+  if (a) w = '<abbr title="Institut Supérieur de Numérique">' + w + '</abbr>';
+  if (q) w = '<q>' + w + '</q>';
+  return '<p>Visitez le site de ' + w + ' : <a href="https://www.supnum.mr"' + (t ? ' target="_blank"' : '') + '>www.supnum.mr</a></p>';
+};
+const M4 = '<marquee>Consulter votre site</marquee>';
+const EX4 = [
+  { code: p4(0, 0, 0, 0) },
+  { code: p4(1, 0, 0, 0) },
+  { code: [p4(1, 0, 0, 0), M4].join(NLC) },
+  { code: [p4(1, 1, 0, 0), M4].join(NLC) },
+  { code: [p4(1, 1, 1, 0), M4].join(NLC) },
+  { code: [p4(1, 1, 1, 1), M4].join(NLC) }
+];
+
+const IMG5 = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#e9eef6" stroke="#1f2430" stroke-width="2"/><text x="150" y="205" font-size="22" text-anchor="middle" font-family="Arial" fill="#1f2430">image.jpg 300x400</text></svg>');
+const NOTE5 = t => '<p style="font:14px sans-serif;color:#555">' + t + '</p>';
+const img5 = extra => '<img src="image.jpg" width="300" height="400"' + extra + '>';
+const ALT5 = ' alt="Photo de présentation"', TIT5 = ' title="Ma photo"';
+const zoom5 = html => '<div style="zoom:.7">' + html + '</div>';
+const withImg = c => c.replace('src="image.jpg"', 'src="' + IMG5 + '"');
+const EX5 = [
+  { code: img5(''), preview: zoom5(withImg(img5(''))) },
+  { code: img5(ALT5), preview: zoom5(img5(ALT5).replace('image.jpg', 'introuvable.jpg')) + NOTE5('Image volontairement introuvable : on voit le texte alternatif.') },
+  { code: img5(ALT5 + TIT5), preview: zoom5(withImg(img5(ALT5 + TIT5))) + NOTE5('Passez la souris sur l’image : le titre apparaît en infobulle.') },
+  { code: ['<a href="https://www.google.fr/">', '    ' + img5(ALT5 + TIT5), '</a>'].join(NLC),
+    preview: zoom5('<a target="_blank" href="https://www.google.fr/">' + withImg(img5(ALT5 + TIT5)) + '</a>') + NOTE5('Cliquez sur l’image : elle ouvre Google.') }
+];
+
+const row8 = (a, b, c, d) => '    <tr><td>' + a + '</td><td>' + b + '</td><td>' + c + '</td><td>' + d + '</td></tr>';
+const tab8 = (n) => {
+  const L = ['<table border="1">', '  <caption>Calcul de la moyenne</caption>'];
+  if (n >= 2) L.push('  <thead>', n >= 6 ? '    <tr bgcolor="silver">' : '    <tr>',
+    '      <th>Matière</th><th>Note par matière</th>', '      <th>Coefficient</th><th>Note*Coefficient</th>', '    </tr>', '  </thead>');
+  if (n >= 3) L.push('  <tbody>', row8('Pix', 16, 3, 48), row8('Technologies Web', 19, 2, 38), row8('Bases des données', 15, 2, 30), '  </tbody>');
+  if (n >= 4) {
+    L.push('  <tfoot>', '    <tr><td colspan="2">Totaux</td><td>7</td><td>116</td></tr>');
+    if (n >= 5) L.push('    <tr><td colspan="3">Moyenne</td><td>16.57</td></tr>');
+    L.push('  </tfoot>');
+  }
+  L.push('</table>');
+  return L.join(NLC);
+};
+const EX8 = [1, 2, 3, 4, 5, 6].map(n => ({ code: tab8(n) }));
+
+const SLIDES = [
+  {
+    n: 1, short: '1a', pill: 'Recopier le texte', badge: 'Exercice 1a', title: 'Recopier le texte et observer', minutes: 10, file: 'tp1.html',
+    steps: [
+      'Dans <b>Notepad++</b>, recopiez le texte du sujet (deux paragraphes).',
+      'Enregistrez-le dans <b>TestHTML</b> sous le nom <b>tp1.html</b>.',
+      'Ouvrez le fichier avec un navigateur (double-clic).',
+      '<b>Question :</b> que constatez-vous concernant la mise en page ?'
+    ],
+    hint: 'Comparez avec le sujet : les deux paragraphes sont-ils séparés ? Le mot « HTML HyperText Markup Language » est-il en gras ?',
+    answer: `
+      <ul class="plain">
+        <li>Les <b>deux paragraphes sont collés</b> : retours à la ligne et ligne vide ont disparu.</li>
+        <li>Le <b>gras a disparu</b> : Notepad ne fait que du texte brut.</li>
+        <li>Le texte se coupe selon la <b>largeur de la fenêtre</b>.</li>
+      </ul>
+      <p><b>Conclusion :</b> le navigateur ne lit pas l'apparence du texte, il lit les <b>balises</b>.</p>`
+  },
+  {
+    n: 1, short: '1b', pill: 'Structure HTML', badge: 'Exercice 1b', title: 'Poser les fondations : la structure HTML', minutes: 0, file: 'tp1.html',
+    steps: [
+      'Rouvrez <b>tp1.html</b> et ajoutez <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (avec <code>&lt;title&gt;</code>) et <code>&lt;body&gt;</code>.',
+      'Mettez chaque paragraphe dans une balise <code>&lt;p&gt;</code>.',
+      'Mettez « HTML HyperText Markup Language » en gras avec <code>&lt;strong&gt;</code>.',
+      'Enregistrez, <kbd>F5</kbd>, et comparez avec le sujet.'
+    ],
+    hint: 'La partie visible va dans <body>. Le titre de l\'onglet va dans <head>, entre <title> et </title>.',
+    code: `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>TP1</title>
+</head>
+<body>
+    <p>Le <strong>HTML HyperText Markup Language</strong> est le langage
+    à balises qui est utilisé pour construire des documents HTML (pages web)
+    pouvant être visualisés sur internet par un navigateur.</p>
+
+    <p>Une page Web peut incorporer du texte, des images, de l'animation
+    et du son.</p>
+</body>
+</html>`
+  },
+  {
+    n: 2, short: '2', badge: 'Exercice 2', title: 'Titre et texte mis en forme', minutes: 8,
+    steps: [
+      'Créez <b>exercice2.html</b> avec la structure complète.',
+      'Reproduisez le titre et la phrase du sujet.',
+      'Titre : <code>&lt;h1&gt;</code>. Puis <b>gras</b> (SupNum), <u>souligné</u> (développer), <i>italique</i> (professionnalisantes).'
+    ],
+    hint: 'Balises à utiliser : <h1>, <p>, <strong>, <u>, <em>.',
+    showResult: true,
+    code: `<h1>L'Institut Supérieur de Numérique</h1>
+<p>L'objectif de <strong>SupNum</strong> est de
+<u>développer</u> des formations
+<em>professionnalisantes</em> au niveau de la licence.</p>`
+  },
+  {
+    n: 3, short: '3', badge: 'Exercice 3', title: 'Décorer un paragraphe', minutes: 15,
+    steps: [
+      'Créer un paragraphe avec une couleur <b>bleu</b>.',
+      'Mettre la police (font) à <b>« ALGERIAN »</b>.',
+      '<b>Centrer</b> le texte du paragraphe.',
+      '<b>Surligner</b> le paragraphe.',
+      'Changer la taille de la police à <b>32 pixels</b>.',
+      'Créer <b>deux autres paragraphes</b>.',
+      '<b>Centrer tout le document</b>.'
+    ],
+    hint: 'Attribut style : style="color:blue; font-size:32px". Fond : background-color. Centrer : text-align:center (sur <body> pour tout le document). L\'attribut size de <font> n\'accepte pas les pixels.',
+    stages: EX3,
+  },
+  {
+    n: 4, short: '4', badge: 'Exercice 4', title: 'Liens, texte défilant, infobulle', minutes: 15,
+    steps: [
+      'Écrire un texte comportant un <b>lien</b> vers <b>www.supnum.mr</b>.',
+      'Utiliser un élément HTML pour <b>ouvrir le lien dans un nouvel onglet</b>.',
+      'Écrire un <b>texte défilant</b> avec l’expression « Consulter votre site ».',
+      'Fournir l’<b>abréviation</b> de SupNum (Institut Supérieur de Numérique) au <b>survol</b> du mot SupNum.',
+      'Mettre des <b>guillemets</b> autour du mot SupNum.',
+      '<b>Barrer</b> le mot SupNum.'
+    ],
+    hint: 'Pistes : <a target="_blank">, <marquee>, <abbr title="...">, <q>, <s>. Vous avez le droit de chercher sur MDN !',
+    stages: EX4,
+  },
+  {
+    n: 5, short: '5', badge: 'Exercice 5', title: 'Une image cliquable', minutes: 8,
+    steps: [
+      'Créer une <b>image</b> de <b>300 pixels</b> de largeur et <b>400 pixels</b> de hauteur.',
+      'Afficher un <b>texte alternatif</b> au cas où l’image ne se charge pas.',
+      'Donner un <b>titre</b> à l’image.',
+      'Faire un <b>lien</b> avec l’image : un clic mène à https://www.google.fr/.'
+    ],
+    hint: 'Mettez l\'image dans le même dossier que votre page. La balise <img> va à l\'intérieur de <a href="...">.',
+    stages: EX5,
+  },
+  {
+    n: 6, short: '6', badge: 'Exercice 6', title: 'Listes imbriquées', minutes: 10,
+    steps: [
+      '<b>Partie 1</b> : reproduisez la liste du sujet (numérotée, avec une sous-liste à puces dans chaque élément).',
+      '<b>Partie 2</b> : liste à puces <b>Toyota</b> et <b>Mercedes</b>, avec dans chacun une liste <b>numérotée</b> de modèles.'
+    ],
+    hint: 'La sous-liste se place à l\'intérieur du <li> parent, avant </li>, jamais après.',
+    showResult: true,
+    code: `<ol>
+  <li>Enseignants Web
+    <ul>
+      <li>Moussa Demba</li>
+      <li>Aicha Aboubecren</li>
+    </ul>
+  </li>
+  <li>Enseignants PIX
+    <ul>
+      <li>Mohamed Lemine</li>
+      <li>Aicha Aboubecren</li>
+    </ul>
+  </li>
+</ol>
+
+<ul>
+  <li>Toyota
+    <ol><li>Corolla</li><li>Yaris</li><li>Hilux</li></ol>
+  </li>
+  <li>Mercedes
+    <ol><li>Classe A</li><li>Classe C</li><li>Classe E</li></ol>
+  </li>
+</ul>`
+  },
+  {
+    n: 7, short: '7', badge: 'Exercice 7', title: 'Un premier tableau', minutes: 8,
+    steps: [
+      'Titre « Table HTML » avec une balise de titre.',
+      'Tableau de <b>3 colonnes</b> et <b>3 lignes</b>, avec bordure.',
+      'La première ligne contient les <b>en-têtes</b> (Agence, Contact, Pays).'
+    ],
+    hint: 'Balises : <table border="1">, <tr> (ligne), <th> (en-tête), <td> (cellule).',
+    showResult: true,
+    code: `<h2>Table HTML</h2>
+<table border="1">
+  <tr>
+    <th>Agence</th><th>Contact</th><th>Pays</th>
+  </tr>
+  <tr>
+    <td>ANRSI</td><td>+22245254421</td><td>Mauritanie</td>
+  </tr>
+  <tr>
+    <td>IAEA</td><td>43 (1) 2600-0</td><td>Autriche</td>
+  </tr>
+</table>`
+  },
+  {
+    n: 8, short: '8', badge: 'Exercice 8', title: 'Tableau structuré : la moyenne', minutes: 12,
+    steps: [
+      'Créer le tableau avec bordure et sa <b>légende</b> : <code>&lt;caption&gt;</code>.',
+      'Ajouter l’<b>en-tête</b> dans <code>&lt;thead&gt;</code> (4 colonnes).',
+      'Ajouter les <b>3 matières</b> dans <code>&lt;tbody&gt;</code>.',
+      'Ajouter la ligne <b>Totaux</b> dans <code>&lt;tfoot&gt;</code> : 1<sup>re</sup> cellule en <code>colspan="2"</code>.',
+      'Ajouter la ligne <b>Moyenne</b> : 1<sup>re</sup> cellule en <code>colspan="3"</code> (116 / 7 = 16,57).',
+      '<i>Facultatif</i> : fond gris sur l’en-tête (<code>bgcolor</code>).'
+    ],
+    hint: 'En-tête dans <thead>, 3 matières dans <tbody>, les 2 dernières lignes dans <tfoot>.',
+    showResult: true,
+    stages: EX8,
+  },
+  {
+    kind: 'intro', short: 'Bilan', badge: 'Bilan', title: 'Bilan du TP1', minutes: 0,
+    html: `
+      <p class="lead">Vous savez maintenant écrire la structure d’une page web et y placer du texte, des liens, des images, des listes et des tableaux.</p>
+      <div class="grid3">
+        <div class="card"><b>À vérifier sur votre poste</b>
+          <ul class="plain">
+            <li>Vos <b>8 fichiers</b> sont dans TestHTML.</li>
+            <li>Chaque page s'ouvre sans erreur.</li>
+            <li>Les accents s'affichent bien.</li>
+          </ul></div>
+        <div class="card"><b>Ce que vous avez appris</b>
+          <ul class="plain">
+            <li>Le navigateur lit les <b>balises</b>.</li>
+            <li>Structure : <code>html</code>, <code>head</code>, <code>body</code>.</li>
+            <li>Texte, liens, images, listes, tableaux.</li>
+          </ul></div>
+        <div class="card"><b>Prochaine étape</b>
+          <p style="margin:0">Le <b>CSS</b> : couleurs, polices et mise en page, pour séparer le contenu de sa présentation.</p></div>
+      </div>`
+  }
+];
+
+/* ------------------------------------------------------------------
+   NOTIONS : onglet « Notions » placé avant les exercices.
+   Chaque notion = html (colonne gauche) + demos (aperçu + code, colonne droite)
+   ou right (carte libre). Espace / clic : exemple suivant.
+   ------------------------------------------------------------------ */
+const DOC_A = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Ma page</title>
+</head>
+<body>
+    <h1>Bonjour SupNum</h1>
+    <p>Ceci est ma première page.</p>
+    <button>Cliquez-moi</button>
+</body>
+</html>`;
+const DOC_B = DOC_A.replace('</head>', `    <style>
+        h1 { color: #7a1f2b; text-align: center; }
+        p { font-size: 20px; }
+        button { background: gold; padding: 8px 16px; }
+    </style>
+</head>`);
+const DOC_C = DOC_B.replace('<button>Cliquez-moi</button>', `<button id="btn">Cliquez-moi</button>
+    <p id="msg"></p>
+    <script>
+        document.getElementById("btn").onclick = function () {
+            document.getElementById("msg").textContent = "Bravo, JavaScript fonctionne !";
+        };
+    <\/script>`);
+
+const DOC_STYLE = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Style</title>
+</head>
+<body style="text-align:center">
+    <p style="color:blue; background-color:yellow; font-size:32px">Premier paragraphe</p>
+    <p>Deuxième paragraphe</p>
+    <p>Troisième paragraphe</p>
+</body>
+</html>`;
+
+const NOTIONS = [
+  {
+    pill: 'HTML, c’est quoi ?', title: 'HTML, c’est quoi ?',
+    html: `
+      <p class="def"><b>HTML</b> = <b>H</b>yper<b>T</b>ext <b>M</b>arkup <b>L</b>anguage<br>
+        <span class="muted" style="font-size:1.1rem">« langage de balisage d’hypertexte »</span></p>
+      <ul class="plain">
+        <li><b>Hypertexte</b> : des documents reliés entre eux par des <b>liens</b>.</li>
+        <li><b>Balisage</b> : on « marque » le texte avec des <b>balises</b> pour dire ce qu’il est (titre, paragraphe, image…).</li>
+        <li>Il décrit la <b>structure et le contenu</b> d’une page web.</li>
+        <li>Créé en <b>1989</b> par Tim Berners-Lee (CERN). Version actuelle : <b>HTML5</b> (norme du W3C).</li>
+      </ul>
+      <h3>Comment ça marche ?</h3>
+      <p><b>1.</b> Vous écrivez un fichier texte <code>.html</code> &nbsp;→&nbsp; <b>2.</b> le <b>navigateur</b> le lit &nbsp;→&nbsp; <b>3.</b> il affiche la page.</p>
+      <p>Il suffit d’un <b>éditeur de texte</b> (Notepad++) et d’un <b>navigateur</b>.</p>`,
+    demos: [{ label: 'Code → résultat', file: 'exemple.html', code: `<h1>Bonjour SupNum</h1>
+<p>Ceci est un <strong>paragraphe</strong>.</p>` }]
+  },
+  {
+    pill: 'Pas de la programmation', title: 'Pourquoi HTML n’est pas un langage de programmation',
+    html: `
+      <p class="def">HTML <b>décrit</b> une page. Il ne <b>programme</b> rien.</p>
+      <ul class="plain">
+        <li><b>Programmer</b> = donner des instructions (un algorithme) que l’ordinateur <b>exécute pas à pas</b> : calculer, décider, répéter.</li>
+        <li><b>HTML</b> = dire ce qu’est chaque morceau : « ceci est un titre », « ceci est une image », « ceci est un lien ».</li>
+        <li>C’est un <b>langage de balisage</b> (<i>markup</i>) : il a une syntaxe, mais <b>aucune logique</b>.</li>
+      </ul>
+      <h3>Analogie</h3>
+      <p>Un document <b>Word</b> : vous mettez un titre, un paragraphe, une image… sans écrire de programme. HTML fait pareil, avec des balises.</p>
+      <p class="muted">Pour ajouter de la logique à une page web, on utilise <b>JavaScript</b>.</p>`,
+    right: `
+      <div class="card"><h2>Comparaison</h2>
+        <table class="tbl">
+          <tr><th>Critère</th><th>Programmation (Python, Java, JS)</th><th>HTML</th></tr>
+          <tr><td>Variables</td><td class="yes">Oui</td><td class="no">Non</td></tr>
+          <tr><td>Conditions (si…)</td><td class="yes">Oui</td><td class="no">Non</td></tr>
+          <tr><td>Boucles (répéter)</td><td class="yes">Oui</td><td class="no">Non</td></tr>
+          <tr><td>Calculs</td><td class="yes">Oui</td><td class="no">Non</td></tr>
+          <tr><td>Rôle</td><td>Dire <b>quoi faire</b></td><td>Dire <b>ce qu’est</b> le contenu</td></tr>
+          <tr><td>En cas d’erreur</td><td>Le programme s’arrête</td><td>Le navigateur affiche ce qu’il peut</td></tr>
+        </table>
+      </div>`
+  },
+  {
+    pill: 'CSS & JS', title: 'CSS et JavaScript : les définitions',
+    html: `
+      <p class="def"><b>CSS</b> et <b>JavaScript</b> complètent HTML.</p>
+      <div class="layer"><b>CSS — Cascading Style Sheets</b>
+        Langage de <b>mise en forme</b> : couleurs, polices, tailles, marges, positions. Il décide de l’<b>apparence</b> de la page.</div>
+      <div class="layer"><b>JavaScript (JS)</b>
+        Langage de <b>programmation</b> qui rend la page <b>dynamique</b> : réagir à un clic, vérifier un formulaire, modifier la page sans la recharger.</div>
+      <p class="muted">Dans ce TP : surtout du <b>HTML</b>, avec un peu de style grâce à l’attribut <code>style</code>. CSS et JS : prochains chapitres.</p>`,
+    right: `
+      <div class="card"><h2>Le trio du Web (front-end)</h2>
+        <table class="tbl">
+          <tr><th>Langage</th><th>Rôle</th><th>Une maison</th><th>Le corps</th></tr>
+          <tr><td>HTML</td><td>Structure, contenu</td><td>Murs, pièces, portes</td><td>Squelette</td></tr>
+          <tr><td>CSS</td><td>Apparence</td><td>Peinture, décoration</td><td>Vêtements</td></tr>
+          <tr><td>JS</td><td>Comportement</td><td>Électricité, interrupteurs</td><td>Muscles</td></tr>
+        </table>
+        <ul class="plain" style="margin-top:.7rem">
+          <li>Sans <b>CSS</b> : la page est correcte mais <b>brute</b>.</li>
+          <li>Sans <b>JS</b> : la page est <b>statique</b>.</li>
+          <li>Sans <b>HTML</b> : il n’y a <b>rien à afficher</b>.</li>
+        </ul>
+      </div>`
+  },
+  {
+    pill: 'Exemples', title: 'Trois exemples : HTML, HTML + CSS, HTML + CSS + JS',
+    html: `
+      <p class="def">Même page, de plus en plus riche.</p>
+      <ul class="plain">
+        <li><b>1. HTML seul</b> : le contenu, sans mise en forme (texte noir sur fond blanc).</li>
+        <li><b>2. HTML + CSS</b> : on ajoute <code>&lt;style&gt;</code> dans <code>&lt;head&gt;</code> → titre rouge centré, bouton doré. <i>Même contenu, autre apparence.</i></li>
+        <li><b>3. HTML + CSS + JS</b> : on ajoute <code>&lt;script&gt;</code> → un clic sur le bouton affiche un message.</li>
+      </ul>
+      <p>Les lignes <span style="background:rgba(255,214,120,.4);padding:0 .3rem">surlignées</span> dans le code sont les <b>nouveautés</b> de chaque étape.</p>
+      <p class="muted">Testez le bouton dans le dernier exemple !</p>`,
+    demos: [
+      { label: '1. HTML seul', file: 'exemple.html', code: DOC_A },
+      { label: '2. HTML + CSS', file: 'exemple.html', code: DOC_B },
+      { label: '3. HTML + CSS + JS', file: 'exemple.html', code: DOC_C }
+    ]
+  },
+  {
+    pill: 'Balise', title: 'Qu’est-ce qu’une balise ?',
+    html: `
+      <p class="def">Une <b>balise</b> est un mot-clé écrit entre <code>&lt;</code> et <code>&gt;</code>. Elle dit au navigateur <b>ce qu’est</b> le contenu.</p>
+      <table class="tbl">
+        <tr><th>Type</th><th>Forme</th><th>Exemples</th></tr>
+        <tr><td>Par paire</td><td><code>&lt;p&gt;…&lt;/p&gt;</code></td><td>p, h1, strong, a, ul, li, table</td></tr>
+        <tr><td>Orpheline</td><td><code>&lt;br&gt;</code> ou <code>&lt;br/&gt;</code></td><td>br, hr, img, meta</td></tr>
+      </table>
+      <ul class="plain">
+        <li>Balise <b>ouvrante</b> <code>&lt;p&gt;</code> ; balise <b>fermante</b> <code>&lt;/p&gt;</code> (avec le <b>/</b>).</li>
+        <li>Un <b>élément</b> = balise ouvrante + contenu + balise fermante.</li>
+        <li>On écrit les noms de balises en <b>minuscules</b>.</li>
+      </ul>`,
+    right: `
+      <div class="card"><h2>Anatomie d’un élément</h2>
+        <div class="anat"><span class="p1">&lt;p&gt;</span><span class="p4">Bonjour</span><span class="p5">&lt;/p&gt;</span></div>
+        <ul class="legend">
+          <li class="p1">Balise <b>ouvrante</b></li>
+          <li class="p4"><b>Contenu</b></li>
+          <li class="p5">Balise <b>fermante</b></li>
+        </ul>
+        <p>L’ensemble forme un <b>élément</b> HTML.</p>
+        <h3>Imbrication : la première ouverte est la dernière fermée</h3>
+        <div class="two-eq">
+          <div class="bad"><code>&lt;strong&gt;&lt;em&gt;Texte&lt;/strong&gt;&lt;/em&gt;</code><br><span class="no">Faux : balises croisées</span></div>
+          <div class="good"><code>&lt;strong&gt;&lt;em&gt;Texte&lt;/em&gt;&lt;/strong&gt;</code><br><span class="yes">Juste</span></div>
+        </div>
+        <p class="muted">Indentez votre code : il devient lisible et les erreurs se voient.</p>
+      </div>`
+  },
+  {
+    pill: 'Attribut', title: 'Qu’est-ce qu’un attribut ?',
+    html: `
+      <p class="def">Un <b>attribut</b> donne une <b>information supplémentaire</b> sur une balise : son apparence ou son comportement.</p>
+      <ul class="plain">
+        <li>Il s’écrit <b>dans la balise ouvrante</b>, jamais dans la fermante.</li>
+        <li>Forme : <code>nom="valeur"</code> (valeur entre <b>guillemets</b>).</li>
+        <li>Plusieurs attributs : séparés par un <b>espace</b>.</li>
+      </ul>
+      <table class="tbl">
+        <tr><th>Balise</th><th>Attributs vus dans le TP</th></tr>
+        <tr><td>&lt;a&gt;</td><td><code>href</code> (adresse), <code>target="_blank"</code> (nouvel onglet)</td></tr>
+        <tr><td>&lt;img&gt;</td><td><code>src</code>, <code>alt</code>, <code>title</code>, <code>width</code>, <code>height</code></td></tr>
+        <tr><td>&lt;abbr&gt;</td><td><code>title</code> (infobulle au survol)</td></tr>
+        <tr><td>toutes</td><td><code>style</code> (couleur, taille, alignement…)</td></tr>
+        <tr><td>&lt;table&gt;, &lt;td&gt;</td><td><code>border</code>, <code>bgcolor</code>, <code>colspan</code>, <code>rowspan</code></td></tr>
+      </table>`,
+    right: `
+      <div class="card"><h2>Anatomie d’une balise avec attributs</h2>
+        <div class="anat" style="font-size:1.1rem"><span class="p1">&lt;a</span> <span class="p2">href</span>=<span class="p3">"https://www.supnum.mr"</span> <span class="p2">target</span>=<span class="p3">"_blank"</span><span class="p1">&gt;</span><span class="p4">Visitez SupNum</span><span class="p5">&lt;/a&gt;</span></div>
+        <ul class="legend">
+          <li class="p1">Nom de la <b>balise</b> (ouvrante)</li>
+          <li class="p2">Nom de l’<b>attribut</b></li>
+          <li class="p3"><b>Valeur</b> de l’attribut (entre guillemets)</li>
+          <li class="p4"><b>Contenu</b> : ce qu’on voit et sur quoi on clique</li>
+          <li class="p5">Balise <b>fermante</b></li>
+        </ul>
+      </div>`
+  },
+  {
+    pill: 'Structure', title: 'La structure d’une page HTML',
+    html: `
+      <p class="def">Toute page HTML a la même <b>structure de base</b>.</p>
+      <table class="tbl">
+        <tr><th>Partie</th><th>Rôle</th></tr>
+        <tr><td>&lt;!DOCTYPE html&gt;</td><td>Annonce un document HTML5 (1<sup>re</sup> ligne)</td></tr>
+        <tr><td>&lt;html lang="fr"&gt;</td><td>Contient toute la page ; <code>lang</code> = langue</td></tr>
+        <tr><td>&lt;head&gt;</td><td>Partie <b>invisible</b> : infos sur la page</td></tr>
+        <tr><td>&lt;meta charset="utf-8"&gt;</td><td>Accents corrects</td></tr>
+        <tr><td>&lt;title&gt;</td><td>Titre affiché dans l’<b>onglet</b></td></tr>
+        <tr><td>&lt;body&gt;</td><td>Partie <b>visible</b> : tout ce qu’on affiche</td></tr>
+      </table>
+      <ul class="plain">
+        <li>Le fichier se termine par <b>.html</b> ; la page d’accueil d’un site s’appelle <code>index.html</code>.</li>
+        <li>Commentaire (non affiché) : <code>&lt;!-- texte --&gt;</code></li>
+      </ul>`,
+    demos: [{ label: 'Structure', file: 'exemple.html', code: `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <\!-- Partie invisible : informations sur la page -->
+    <meta charset="utf-8">
+    <title>Titre de l'onglet</title>
+</head>
+<body>
+    <\!-- Partie visible : le contenu de la page -->
+    <h1>Mon premier titre</h1>
+    <p>Mon premier paragraphe.</p>
+</body>
+</html>` }]
+  },
+  {
+    pill: 'Texte', title: 'Les balises de texte',
+    html: `
+      <p class="def">Titres, paragraphes et mise en valeur.</p>
+      <table class="tbl">
+        <tr><th>Balise</th><th>Rôle</th></tr>
+        <tr><td>&lt;h1&gt; … &lt;h6&gt;</td><td>Titres (h1 = le plus important)</td></tr>
+        <tr><td>&lt;p&gt;</td><td>Paragraphe</td></tr>
+        <tr><td>&lt;br&gt;</td><td>Saut de ligne (orpheline)</td></tr>
+        <tr><td>&lt;hr&gt;</td><td>Ligne horizontale (orpheline)</td></tr>
+        <tr><td>&lt;strong&gt; (ou &lt;b&gt;)</td><td><b>Gras</b></td></tr>
+        <tr><td>&lt;em&gt; (ou &lt;i&gt;)</td><td><i>Italique</i></td></tr>
+        <tr><td>&lt;u&gt;</td><td><u>Souligné</u></td></tr>
+        <tr><td>&lt;s&gt;</td><td><s>Barré</s></td></tr>
+        <tr><td>&lt;sup&gt; / &lt;sub&gt;</td><td>Exposant / indice</td></tr>
+        <tr><td>&lt;div&gt; / &lt;span&gt;</td><td>Conteneur de bloc / morceau de texte dans une ligne</td></tr>
+      </table>
+      <p class="muted">La balise <code>&lt;font&gt;</code> est obsolète : on utilise l’attribut <code>style</code>.</p>`,
+    demos: [{ label: 'Texte', file: 'exemple.html', code: `<h1>Titre principal</h1>
+<h2>Sous-titre</h2>
+<p>Un paragraphe avec du <strong>gras</strong>, de l'<em>italique</em>,
+du <u>souligné</u> et du <s>barré</s>.</p>
+<p>Ligne 1<br>Ligne 2</p>
+<hr>
+<p>H<sub>2</sub>O et x<sup>2</sup></p>
+<div>Un bloc avec <span>un mot</span> isolé.</div>` }]
+  },
+  {
+    pill: 'Style', title: 'Mettre en forme avec l’attribut style',
+    html: `
+      <p class="def">L’attribut <b>style</b> applique du <b>CSS</b> à une balise.</p>
+      <p>Syntaxe : <code>style="propriété: valeur; propriété: valeur"</code><br>
+        <b>:</b> entre la propriété et sa valeur — <b>;</b> entre deux réglages.</p>
+      <table class="tbl">
+        <tr><th>Pour…</th><th>Propriété</th><th>Exemple</th></tr>
+        <tr><td>Colorer le texte</td><td><code>color</code></td><td><code>color:blue</code></td></tr>
+        <tr><td>Surligner / fond</td><td><code>background-color</code></td><td><code>background-color:yellow</code></td></tr>
+        <tr><td>Changer la police</td><td><code>font-family</code></td><td><code>font-family:Algerian</code></td></tr>
+        <tr><td>Changer la taille</td><td><code>font-size</code></td><td><code>font-size:32px</code></td></tr>
+        <tr><td>Centrer le texte</td><td><code>text-align</code></td><td><code>text-align:center</code></td></tr>
+      </table>
+      <ul class="plain">
+        <li>Sur un <code>&lt;p&gt;</code> : ce paragraphe seulement.</li>
+        <li>Sur <code>&lt;body&gt;</code> : <b>tout le document</b>.</li>
+        <li>Algerian n’existe que sous Windows.</li>
+      </ul>`,
+    demos: [
+      { label: 'Sur un paragraphe', file: 'exemple.html', code: `<p style="color:blue; font-family:Algerian; text-align:center; background-color:yellow; font-size:32px">Premier paragraphe</p>` },
+      { label: 'Sur body (tout le document)', file: 'exemple.html', code: DOC_STYLE }
+    ]
+  },
+  {
+    pill: 'Liens & images', title: 'Liens, images et autres balises utiles',
+    html: `
+      <p class="def">Relier, illustrer, annoter.</p>
+      <table class="tbl">
+        <tr><th>Élément</th><th>Rôle</th></tr>
+        <tr><td>&lt;a href="url"&gt;</td><td>Lien. <code>target="_blank"</code> : ouvre un <b>nouvel onglet</b></td></tr>
+        <tr><td>&lt;img&gt;</td><td>Image (orpheline). <code>src</code> = fichier, <code>alt</code> = texte de secours, <code>title</code> = infobulle, <code>width</code> / <code>height</code> = taille</td></tr>
+        <tr><td>&lt;a&gt;&lt;img&gt;&lt;/a&gt;</td><td><b>Image cliquable</b> : l’image est à l’intérieur du lien</td></tr>
+        <tr><td>&lt;abbr title=""&gt;</td><td>Abréviation, explication au <b>survol</b></td></tr>
+        <tr><td>&lt;q&gt;</td><td>Met des <b>guillemets</b></td></tr>
+        <tr><td>&lt;marquee&gt;</td><td>Texte <b>défilant</b> (ancienne balise, encore acceptée)</td></tr>
+      </table>
+      <p class="muted">Mettez l’image dans le <b>même dossier</b> que la page.</p>`,
+    demos: [
+      { label: 'Lien, abbr, q, s, marquee', file: 'exemple.html', code: `<p>Visitez le site de <q><abbr title="Institut Supérieur de Numérique"><s>SupNum</s></abbr></q> :
+<a href="https://www.supnum.mr" target="_blank">www.supnum.mr</a></p>
+<marquee>Consulter votre site</marquee>` },
+      { label: 'Image cliquable', file: 'exemple.html', note: 'Ici « image.jpg » est introuvable : le navigateur affiche le texte alternatif (alt).', code: `<a href="https://www.google.fr/">
+    <img src="image.jpg" width="300" height="400"
+         alt="Photo de présentation" title="Ma photo">
+</a>` }
+    ]
+  },
+  {
+    pill: 'Listes', title: 'Les listes',
+    html: `
+      <p class="def">Trois balises suffisent.</p>
+      <table class="tbl">
+        <tr><th>Balise</th><th>Rôle</th></tr>
+        <tr><td>&lt;ol&gt;</td><td>Liste <b>numérotée</b> (1, 2, 3…)</td></tr>
+        <tr><td>&lt;ul&gt;</td><td>Liste <b>à puces</b></td></tr>
+        <tr><td>&lt;li&gt;</td><td>Un <b>élément</b> de la liste</td></tr>
+      </table>
+      <h3>Sous-liste : à l’intérieur du &lt;li&gt; parent</h3>
+      <div class="two-eq">
+        <div class="bad"><code>&lt;li&gt;Fruits&lt;/li&gt;<br>&lt;ul&gt;…&lt;/ul&gt;</code><br><span class="no">Faux : après le &lt;/li&gt;</span></div>
+        <div class="good"><code>&lt;li&gt;Fruits<br>&nbsp;&nbsp;&lt;ul&gt;…&lt;/ul&gt;<br>&lt;/li&gt;</code><br><span class="yes">Juste : avant le &lt;/li&gt;</span></div>
+      </div>`,
+    demos: [{ label: 'Liste imbriquée', file: 'exemple.html', code: `<ol>
+  <li>Fruits
+    <ul>
+      <li>Pomme</li>
+      <li>Banane</li>
+    </ul>
+  </li>
+  <li>Légumes
+    <ul>
+      <li>Carotte</li>
+      <li>Tomate</li>
+    </ul>
+  </li>
+</ol>` }]
+  },
+  {
+    pill: 'Tableaux', title: 'Les tableaux',
+    html: `
+      <p class="def">Un tableau = des <b>lignes</b> qui contiennent des <b>cellules</b>.</p>
+      <table class="tbl">
+        <tr><th>Balise / attribut</th><th>Rôle</th></tr>
+        <tr><td>&lt;table border="1"&gt;</td><td>Le tableau (avec bordure)</td></tr>
+        <tr><td>&lt;tr&gt;</td><td>Une <b>ligne</b></td></tr>
+        <tr><td>&lt;th&gt; / &lt;td&gt;</td><td>Cellule d’<b>en-tête</b> / cellule normale</td></tr>
+        <tr><td>&lt;caption&gt;</td><td>Légende du tableau</td></tr>
+        <tr><td>&lt;thead&gt; &lt;tbody&gt; &lt;tfoot&gt;</td><td>En-tête / corps / pied du tableau</td></tr>
+        <tr><td>colspan="2"</td><td>Fusionne 2 cellules sur la <b>ligne</b></td></tr>
+        <tr><td>rowspan="2"</td><td>Fusionne 2 cellules sur la <b>colonne</b></td></tr>
+        <tr><td>bgcolor="silver"</td><td>Couleur de fond</td></tr>
+      </table>`,
+    demos: [
+      { label: 'Tableau simple', file: 'exemple.html', code: `<table border="1">
+  <tr>
+    <th>Produit</th><th>Prix</th>
+  </tr>
+  <tr>
+    <td>Thé</td><td>50</td>
+  </tr>
+  <tr>
+    <td>Café</td><td>80</td>
+  </tr>
+</table>` },
+      { label: 'caption, thead, tbody, tfoot', file: 'exemple.html', code: `<table border="1">
+  <caption>Mes achats</caption>
+  <thead>
+    <tr><th>Produit</th><th>Prix</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Thé</td><td>50</td></tr>
+    <tr><td>Café</td><td>80</td></tr>
+  </tbody>
+  <tfoot>
+    <tr><td>Total</td><td>130</td></tr>
+  </tfoot>
+</table>` },
+      { label: 'colspan / rowspan', file: 'exemple.html', code: `<table border="1">
+  <tr>
+    <td colspan="2">Fusion sur 2 colonnes</td>
+    <td rowspan="2">Fusion sur 2 lignes</td>
+  </tr>
+  <tr>
+    <td>A</td><td>B</td>
+  </tr>
+</table>` }
+    ]
+  },
+  {
+    pill: 'Méthode', title: 'Méthode de travail et erreurs fréquentes',
+    html: `
+      <p class="def">La routine à répéter pour chaque exercice.</p>
+      <ol style="margin:0;padding-left:1.4em">
+        <li>Écrire le code dans <b>Notepad++</b>.</li>
+        <li><b>Enregistrer</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) dans <b>TestHTML</b> : nom en minuscules, sans espace, extension <code>.html</code> (ex. <code>exercice2.html</code>), encodage <b>UTF-8</b>.</li>
+        <li>Ouvrir le fichier avec le navigateur (double-clic).</li>
+        <li>Après chaque modification : <kbd>Ctrl</kbd>+<kbd>S</kbd> dans Notepad++, puis <kbd>F5</kbd> dans le navigateur.</li>
+        <li>Comparer avec le sujet, corriger, recommencer.</li>
+      </ol>
+      <p class="muted" style="margin-top:.8rem">Besoin d’aide ? Cherchez la balise sur <b>MDN</b> (developer.mozilla.org).</p>`,
+    right: `
+      <div class="card"><h2>Ça ne marche pas ?</h2>
+        <table class="tbl">
+          <tr><th>Symptôme</th><th>Cause probable</th></tr>
+          <tr><td>On voit le code au lieu de la page</td><td>Fichier enregistré en <code>.txt</code></td></tr>
+          <tr><td>Accents bizarres (Ã©)</td><td>Pas de <code>meta charset</code> ou pas en UTF-8</td></tr>
+          <tr><td>Rien ne change</td><td>Oubli de <kbd>Ctrl</kbd>+<kbd>S</kbd> ou de <kbd>F5</kbd></td></tr>
+          <tr><td>Tout est en gras / en lien</td><td>Balise <b>fermante</b> oubliée</td></tr>
+          <tr><td>Texte alt à la place de l’image</td><td>Mauvais nom ou image dans un autre dossier</td></tr>
+          <tr><td>Le style ne s’applique pas</td><td>Guillemets, <b>:</b> ou <b>;</b> oubliés</td></tr>
+        </table>
+      </div>`
+  },
+  {
+    pill: 'Aide-mémoire', title: 'Aide-mémoire : tout ce qu’il faut pour le TP',
+    html: `
+      <p class="def">Les <b>10 essentiels</b> à connaître par cœur.</p>
+      <table class="tbl">
+        <tr><th>#</th><th>Balise</th><th>Rôle</th></tr>
+        <tr><td>1</td><td>&lt;html&gt; &lt;head&gt; &lt;body&gt;</td><td>Structure de la page</td></tr>
+        <tr><td>2</td><td>&lt;title&gt;</td><td>Titre de l’onglet</td></tr>
+        <tr><td>3</td><td>&lt;h1&gt; … &lt;h6&gt;</td><td>Titres</td></tr>
+        <tr><td>4</td><td>&lt;p&gt;</td><td>Paragraphe</td></tr>
+        <tr><td>5</td><td>&lt;strong&gt; &lt;em&gt;</td><td>Gras / italique</td></tr>
+        <tr><td>6</td><td>&lt;a href&gt;</td><td>Lien</td></tr>
+        <tr><td>7</td><td>&lt;img src alt&gt;</td><td>Image</td></tr>
+        <tr><td>8</td><td>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;</td><td>Listes</td></tr>
+        <tr><td>9</td><td>&lt;table&gt; &lt;tr&gt; &lt;th&gt; &lt;td&gt;</td><td>Tableaux</td></tr>
+        <tr><td>10</td><td>style="…"</td><td>Mise en forme</td></tr>
+      </table>`,
+    right: `
+      <div class="card"><h2>Ce qu’il faut pour chaque exercice</h2>
+        <table class="tbl">
+          <tr><th>Ex.</th><th>Balises et attributs utiles</th></tr>
+          <tr><td>1</td><td>Structure complète, <code>p</code>, <code>strong</code></td></tr>
+          <tr><td>2</td><td><code>h1</code>, <code>p</code>, <code>strong</code>, <code>u</code>, <code>em</code></td></tr>
+          <tr><td>3</td><td><code>style</code> : <code>color</code>, <code>font-family</code>, <code>background-color</code>, <code>font-size</code>, <code>text-align</code> (sur <code>p</code>, puis sur <code>body</code>)</td></tr>
+          <tr><td>4</td><td><code>a href</code> + <code>target="_blank"</code>, <code>marquee</code>, <code>abbr title</code>, <code>q</code>, <code>s</code></td></tr>
+          <tr><td>5</td><td><code>img</code> : <code>src</code>, <code>width</code>, <code>height</code>, <code>alt</code>, <code>title</code> ; <code>img</code> dans <code>a</code></td></tr>
+          <tr><td>6</td><td><code>ol</code>, <code>ul</code>, <code>li</code> imbriqués</td></tr>
+          <tr><td>7</td><td><code>h2</code>, <code>table border</code>, <code>tr</code>, <code>th</code>, <code>td</code></td></tr>
+          <tr><td>8</td><td><code>caption</code>, <code>thead</code>, <code>tbody</code>, <code>tfoot</code>, <code>colspan</code>, <code>sup</code>, <code>bgcolor</code></td></tr>
+        </table>
+      </div>`
+  }
+];
+NOTIONS.forEach((s, i) => { s.kind = 'notion'; s.badge = 'Notions · ' + i + ' / ' + (NOTIONS.length - 1); s.short = String(i); s.minutes = 0; });
+SLIDES.unshift(...NOTIONS);
+SLIDES.forEach(s => { s.grp = s.grp || (s.kind === 'intro' ? 'Bilan' : s.kind === 'notion' ? 'Notions' : 'Ex ' + s.n); });
+
+/* ---------------- Moteur ---------------- */
+const $ = id => document.getElementById(id);
+let cur = 0, showHint = false, showSol = false, done = new Set(), stage = 0, demo = 0, GROUPS = [];
+let timer = { left: 0, run: false, id: null };
+
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function highlight(code) {
+  return esc(code).replace(/&lt;\/?[a-zA-Z!][^&]*?&gt;/g, t =>
+    t.replace(/^(&lt;\/?)([a-zA-Z0-9!]+)|("[^"]*")|([a-zA-Z-]+)(?==)/g,
+      (m, a, b, c, d) => a ? a + '<span class="tg">' + b + '</span>'
+                        : c ? '<span class="st">' + c + '</span>'
+                        : '<span class="at">' + d + '</span>'));
+}
+function curStage(s) { return s.stages[stage ? stage - 1 : s.stages.length - 1]; }
+function codeFor(s) { return s.stages ? curStage(s).code : s.code; }
+function highlightDiff(code, prev) {
+  const html = highlight(code).split('\n');
+  if (!prev) return html.join('\n');
+  const old = new Set(prev.split('\n')), lines = code.split('\n');
+  return html.map((l, i) => '<span class="ln' + (old.has(lines[i]) ? '' : ' new') + '">' + (l || ' ') + '</span>').join('');
+}
+function isNotion() { return SLIDES[cur].kind === 'notion'; }
+function toggleHint() { if (isNotion()) return; showHint = !showHint; render(); }
+function moveDemo(d) {
+  const s = SLIDES[cur];
+  if (!isNotion() || !s.demos || s.demos.length < 2) return false;
+  demo = Math.min(s.demos.length - 1, Math.max(0, demo + d)); render(); return true;
+}
+function toggleSol() { if (isNotion()) return; showSol = !showSol; stage = (showSol && SLIDES[cur].stages) ? 1 : 0; render(); }
+function moveStage(d) {
+  const s = SLIDES[cur];
+  if (!showSol || !s.stages) return false;
+  stage = Math.min(s.stages.length, Math.max(1, stage + d)); render(); return true;
+}
+function wrapDoc(code) {
+  if (/<html/i.test(code)) return code;
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:12px;font-family:\'Times New Roman\',serif;font-size:18px">' + code + '</body></html>';
+}
+function fmt(sec) {
+  const a = Math.abs(sec);
+  return (sec < 0 ? '+' : '') + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0');
+}
+function paintTimer() {
+  const t = $('timer'), s = SLIDES[cur];
+  if (!s.minutes) { t.style.display = 'none'; return; }
+  t.style.display = '';
+  t.textContent = fmt(timer.left);
+  t.className = 'timer' + (timer.left < 0 ? ' over' : timer.run ? ' run' : '');
+}
+function resetTimer() { clearInterval(timer.id); timer.run = false; timer.left = (SLIDES[cur].minutes || 0) * 60; paintTimer(); }
+function toggleTimer() {
+  if (!SLIDES[cur].minutes) return;
+  if (timer.run) { clearInterval(timer.id); timer.run = false; }
+  else { timer.run = true; timer.id = setInterval(() => { timer.left--; paintTimer(); }, 1000); }
+  paintTimer();
+}
+
+function buildRoad() {
+  GROUPS = [];
+  SLIDES.forEach((s, i) => {
+    if (!GROUPS.length || GROUPS[GROUPS.length - 1].name !== s.grp) GROUPS.push({ name: s.grp, idx: [] });
+    GROUPS[GROUPS.length - 1].idx.push(i);
+  });
+  $('tabs').innerHTML = GROUPS.map((g, k) => '<button data-g="' + k + '">' + esc(g.name) + '</button>').join('');
+}
+function paintRoad() {
+  const gk = GROUPS.findIndex(g => g.idx.includes(cur)), g = GROUPS[gk];
+  [...document.querySelectorAll('#tabs button')].forEach((b, k) => { b.className = k === gk ? 'cur' : ''; });
+  $('pills').innerHTML = g.idx.length > 1
+    ? g.idx.map((i, n) => '<button data-i="' + i + '" class="' + (i === cur ? 'cur' : '') + '"><span class="n">' + (n + (g.name === 'Notions' ? 0 : 1)) + '</span>' + esc(SLIDES[i].pill) + '</button>').join('')
+    : '';
+}
+
+function render() {
+  const s = SLIDES[cur], main = $('main');
+  $('badge').textContent = s.badge + (s.minutes ? ' · ' + s.minutes + ' min' : '');
+  $('title').textContent = s.title;
+  $('bHint').className = showHint ? 'on' : '';
+  $('bSol').className = showSol ? 'on' : '';
+
+  $('bHint').disabled = $('bSol').disabled = s.kind === 'notion';
+
+  if (s.kind === 'notion') {
+    let right = '', code = null;
+    if (s.demos) {
+      const dm = s.demos, d = dm[Math.min(demo, dm.length - 1)];
+      code = d.code;
+      const btns = dm.length > 1 ? '<div class="demos">' + dm.map((x, i) => '<button class="dm' + (i === demo ? ' on' : '') + '" data-d="' + i + '">' + esc(x.label) + '</button>').join('') + '<span class="muted"><kbd>Espace</kbd> : exemple suivant</span></div>' : '';
+      const note = d.note ? '<p class="keys">' + d.note + '</p>' : '';
+      right = btns +
+        '<div class="win fill"><div class="bar"><i></i><i></i><i></i><span class="url">Résultat dans le navigateur</span></div><iframe sandbox="allow-scripts" id="fr"></iframe></div>' +
+        '<div class="win fill"><div class="bar"><span class="tab">' + (d.file || 'exemple.html') + '</span>' + (dm.length > 1 ? '<span class="chip">' + esc(d.label) + '</span>' : '') + '</div><pre>' + highlightDiff(d.code, demo > 0 && dm[demo - 1] ? dm[demo - 1].code : null) + '</pre></div>' + note;
+    } else right = s.right || '';
+    main.className = 'two';
+    main.innerHTML = '<div class="col sc"><div class="card">' + s.html + '</div></div><div class="col sc">' + right + '</div>';
+    const fr = $('fr');
+    if (fr) fr.srcdoc = wrapDoc(code);
+  } else if (s.kind === 'intro') {
+    main.className = ''; main.innerHTML = s.html;
+  } else {
+    const file = s.file || ('exercice' + s.n + '.html');
+    const code = codeFor(s), staged = showSol && s.stages;
+    const steps = s.steps.map((x, i) => '<li data-k="' + i + '" class="' + (staged ? (i === stage - 1 ? 'cur' : i > stage - 1 ? 'future' : '') : (done.has(i) ? 'done' : '')) + '">' + x + '</li>').join('');
+    const keysLine = staged ? '<p class="keys"><kbd>Espace</kbd> ou <kbd>↓</kbd> : étape suivante · <kbd>↑</kbd> : précédente · ou cliquez une étape</p>' : '';
+    let left = '<div class="card"><h2>' + (staged ? 'Corrigé pas à pas' : 'À faire · cliquez une étape pour la cocher') + '</h2><ol class="steps">' + steps + '</ol>' + keysLine + '</div>';
+    if (showHint && s.hint) left += '<div class="hint"><h2>Indice</h2>' + esc(s.hint) + '</div>';
+    let right = '';
+    if (code) {
+      const visible = showSol || s.showResult;
+      const chip = showSol ? '<span class="chip">' + (staged && stage < s.stages.length ? 'Étape ' + stage : 'Corrigé') + '</span>' : '';
+      right += '<div class="win fill"><div class="bar"><i></i><i></i><i></i><span class="url">file:///…/TestHTML/' + file + '</span>' + chip + '</div>' +
+        (visible ? '<iframe sandbox="allow-same-origin" id="fr"></iframe>'
+                 : '<div class="placeholder">' + EYE_OFF + '<b>À vous d’essayer d’abord</b>Touche <kbd>S</kbd> pour afficher le corrigé</div>') + '</div>';
+      if (showSol) right += '<div class="win fill"><div class="bar"><span class="tab">' + file + (staged ? ' · étape ' + stage + '/' + s.stages.length : '') + '</span></div><pre>' + highlightDiff(code, staged && stage > 1 ? s.stages[stage - 2].code : null) + '</pre></div>';
+    } else if (s.answer) {
+      right += '<div class="card"><h2>Réponse</h2>' +
+        (showSol ? s.answer : '<div class="placeholder">' + EYE_OFF + '<b>Réfléchissez d’abord</b>Touche <kbd>S</kbd> pour afficher la réponse</div>') + '</div>';
+    }
+    main.className = 'two';
+    main.innerHTML = '<div class="col">' + left + '</div><div class="col">' + right + '</div>';
+    const fr = $('fr');
+    if (fr) fr.srcdoc = wrapDoc(s.preview || (s.stages && curStage(s).preview) || code);
+  }
+  $('prev').disabled = cur === 0;
+  $('next').disabled = cur === SLIDES.length - 1;
+  $('scroll').scrollTop = 0;
+  paintTimer(); paintRoad();
+}
+function go(i) {
+  if (i < 0 || i >= SLIDES.length) return;
+  cur = i; showHint = false; showSol = false; stage = 0; demo = 0; done = new Set(); resetTimer(); render();
+}
+function toggleTheme() {
+  const r = document.documentElement, dark = r.getAttribute('data-theme') === 'dark';
+  r.setAttribute('data-theme', dark ? 'light' : 'dark');
+  try { localStorage.setItem('tp1c-theme', dark ? 'light' : 'dark'); } catch (e) {}
+}
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+
+$('prev').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+$('timer').onclick = toggleTimer;
+$('bHint').onclick = toggleHint;
+$('bSol').onclick = toggleSol;
+$('bTheme').onclick = toggleTheme;
+$('bFull').onclick = toggleFull;
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(GROUPS[+b.dataset.g].idx[0]); };
+$('pills').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+$('main').onclick = e => {
+  const dm = e.target.closest('button.dm');
+  if (dm) { demo = +dm.dataset.d; render(); return; }
+  const li = e.target.closest('ol.steps li');
+  if (!li) return;
+  const k = +li.dataset.k;
+  if (showSol && SLIDES[cur].stages) { stage = k + 1; render(); return; }
+  done.has(k) ? done.delete(k) : done.add(k);
+  li.classList.toggle('done');
+};
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ((k === ' ' || k === 'arrowdown') && (moveStage(1) || moveDemo(1))) { e.preventDefault(); return; }
+  if (k === 'arrowup' && (moveStage(-1) || moveDemo(-1))) { e.preventDefault(); return; }
+  if (k === 'arrowright' || k === 'pagedown') go(cur + 1);
+  else if (k === 'arrowleft' || k === 'pageup') go(cur - 1);
+  else if (k === 's') toggleSol();
+  else if (k === 'h') toggleHint();
+  else if (k === 't') toggleTimer();
+  else if (k === 'r') resetTimer();
+  else if (k === 'd') toggleTheme();
+  else if (k === 'f') toggleFull();
+});
+try { const t = localStorage.getItem('tp1c-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+buildRoad();
+go(0);
+</script>
+</body>
+</html>
